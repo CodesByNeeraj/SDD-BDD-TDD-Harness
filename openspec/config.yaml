@@ -27,3 +27,4 @@ operations:
       - Unit tests live with the application code, not under acceptance-tests/
       - Commit after each step passes, before starting the next one
       - When the whole scenario is green, refactor or review with /code-review while all tests stay green
+      - During that review, run `opengrep scan --error --config security/rules.yaml --exclude=security --exclude=.agents .` and fix every finding before the next scenario
