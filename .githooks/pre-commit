@@ -1,0 +1,10 @@
+#!/bin/sh
+# Block commits whose staged changes contain secrets.
+# Enable once per clone: git config core.hooksPath .githooks
+
+if ! command -v betterleaks >/dev/null 2>&1; then
+  echo "betterleaks is not installed, so secrets cannot be checked. Install it: brew install betterleaks" >&2
+  exit 1
+fi
+
+exec betterleaks git --pre-commit --staged --redact --no-banner

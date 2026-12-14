@@ -1,0 +1,17 @@
+#!/bin/sh
+# Reject commit subjects that are not Conventional Commits.
+# Enable once per clone: git config core.hooksPath .githooks
+
+subject=$(head -n 1 "$1")
+
+case "$subject" in
+  "Merge "* | "Revert "* | "fixup! "* | "squash! "*) exit 0 ;;
+esac
+
+if printf '%s\n' "$subject" | grep -Eq '^(feat|fix|docs|test|refactor|perf|build|ci|chore|style|revert)(\([^()]+\))?!?: .+'; then
+  exit 0
+fi
+
+echo "Commit message is not a Conventional Commit: $subject" >&2
+echo "Expected: type(scope): description, e.g. feat(vault): unlock with master password" >&2
+exit 1
