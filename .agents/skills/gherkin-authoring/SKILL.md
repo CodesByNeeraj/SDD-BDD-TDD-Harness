@@ -46,6 +46,7 @@ Use this for standalone `.feature` files and Gherkin embedded in Markdown or oth
 
 - Use the language domain experts use. Avoid translating business behavior into UI clicks, HTTP calls, database rows, queues, mocks, or implementation details.
 - `Given` puts the system in a known state. Avoid user interaction in `Given` steps.
+- Cover the happy path (the behavior succeeds) and at least one sad path (invalid input, a refused action, or a failure) for every business rule, each as its own scenario. If a rule has no meaningful way to fail, say so in the spec's prose instead of inventing a scenario.
 - `When` describes one meaningful event.
 - `Then` describes an outcome visible to a user or external system. Do not assert hidden database state unless that is the actual external contract.
 - Use `And` and `But` to improve flow, not to hide new phases of the scenario.
