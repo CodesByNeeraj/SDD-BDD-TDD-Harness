@@ -1,0 +1,71 @@
+# Project security rules. Test them with:  opengrep test --config security/rules.yaml security/rules.js
+# Scan the code with:  opengrep scan --error --config security/rules.yaml --exclude=security --exclude=.agents .
+rules:
+  - id: insecure-randomness
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Math.random() is predictable. Use crypto.randomInt() or crypto.randomBytes().
+    pattern: Math.random()
+
+  - id: secret-in-log
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: A secret is being written to the console.
+    patterns:
+      - pattern-either:
+          - pattern: console.$METHOD(..., $VALUE, ...)
+          - pattern: console.$METHOD(..., `...${$VALUE}...`, ...)
+      - metavariable-regex:
+          metavariable: $VALUE
+          regex: (?i)^[\w.$]*(password|passphrase|secret|masterkey|privatekey)$
+
+  - id: weak-cipher
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Use authenticated encryption with an IV, such as createCipheriv with aes-256-gcm.
+    pattern-either:
+      - pattern: $CRYPTO.createCipher(...)
+      - patterns:
+          - pattern: $CRYPTO.createCipheriv($ALGORITHM, ...)
+          - metavariable-regex:
+              metavariable: $ALGORITHM
+              regex: (?i)^["'](?!.*(gcm|ccm|chacha20-poly1305)).*["']$
+
+  - id: input-to-shell
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: User input reaches a shell command. Use execFile with an argument array.
+    mode: taint
+    pattern-sources:
+      - pattern: $REQ.query
+      - pattern: $REQ.params
+      - pattern: $REQ.body
+      - pattern: process.argv
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: exec($CMD, ...)
+              - pattern: execSync($CMD, ...)
+          - focus-metavariable: $CMD
+
+  - id: input-to-file-path
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: User input is used as a file path. Check it stays inside the intended folder.
+    mode: taint
+    pattern-sources:
+      - pattern: $REQ.query
+      - pattern: $REQ.params
+      - pattern: $REQ.body
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: $FS.readFile($P, ...)
+              - pattern: $FS.readFileSync($P, ...)
+              - pattern: $FS.writeFile($P, ...)
+              - pattern: $FS.writeFileSync($P, ...)
+              - pattern: $FS.unlink($P, ...)
+              - pattern: $FS.unlinkSync($P, ...)
+          - focus-metavariable: $P
+    pattern-sanitizers:
+      - pattern: path.basename(...)
