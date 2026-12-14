@@ -1,33 +1,29 @@
-schema: spec-driven
+schema: behaviour-driven
 skillsScope: project
+stack: javascript
 
-# Project context (optional)
-# Add only constraints that should guide OpenSpec artifacts and workflows.
-# Include constraints an agent cannot infer by reading the code.
-# Keep general project documentation and discoverable codebase facts out.
-# Example:
-#   context: |
-#     Designs and tasks must cover Windows, macOS, and Linux
-#     Write all artifacts in Spanish
+context: |
+  This project adopts spec-as-source: use the spec-as-source skill for every change.
+  The work is one loop with three layers: SDD (OpenSpec), then BDD (acceptance
+  tests from the Gherkin scenarios), then TDD (unit tests, tdd skill).
+  For the specs/code zone rules, CLAUDE.md and README.md belong to neither zone,
+  and tasks.md may be committed together with code.
 
-# Per-artifact rules (optional)
-# Add custom rules for specific artifacts.
-# Example:
-#   rules:
-#     proposal:
-#       - Keep proposals under 500 words
-#       - Always state what is out of scope
-#     tasks:
-#       - Break tasks into chunks of max 2 hours
+rules:
+  specs:
+    - Use the spec-as-source skill's references/spec.md instead of the schema template
+  design:
+    - Include a "Test Seams" section listing the public interfaces to unit test, and what each catches and misses
+  tasks:
+    - Use the spec-as-source skill's references/tasks.md instead of the schema template
+    - Give each pending scenario step its own task, finished by unit-level TDD and then a green acceptance step
 
-# Per-operation guidance (optional)
-# Add advisory guidance for how apply and archive work should be conducted.
-# This is separate from artifact rules above.
-# Example:
-#   operations:
-#     apply:
-#       guidance:
-#         - Keep test summaries concise
-#     archive:
-#       guidance:
-#         - Summarize the archive outcome before finishing
+operations:
+  apply:
+    guidance:
+      - "Outer loop (BDD): take one pending scenario step, write its step definition, and run the acceptance suite to see it fail for the right reason"
+      - "Inner loop (TDD): use the tdd skill to reach that step, one failing unit test then minimal code, until the step passes"
+      - The seams in design.md are the agreed seams for the tdd skill. Ask the user only before testing a seam not listed there
+      - Unit tests live with the application code, not under acceptance-tests/
+      - Commit after each step passes, before starting the next one
+      - When the whole scenario is green, refactor or review with /code-review while all tests stay green
