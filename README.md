@@ -11,7 +11,7 @@ The harness joins three ways of working into one loop:
 | Layer | Question it answers | Tool |
 | --- | --- | --- |
 | SDD (spec driven) | What are we building, and why? | OpenSpec |
-| BDD (behavior driven) | How should it behave? | Given / When / Then scenarios, run by cucumber-js |
+| BDD (behavior driven) | How should it behave? | Given / When / Then scenarios, run by cucumber-js (JavaScript) or behave (Python) |
 | TDD (test driven) | Does each small piece work? | Unit tests, written before the code |
 
 The loop looks like this:
@@ -36,12 +36,13 @@ Install these once on your machine:
 | --- | --- | --- |
 | [Claude Code](https://claude.com/claude-code) | Does the work | See the link |
 | [OpenSpec](https://github.com/Fission-AI/OpenSpec) | Manages specs and changes | `curl -fsSL https://openspec.dev/cli/install.sh \| sh` |
-| Node.js 22 or later | Runs the tests | [nodejs.org](https://nodejs.org) |
+| Node.js 22 or later | Runs the tests for JavaScript projects, and checks scenario wording for every project | [nodejs.org](https://nodejs.org) |
+| Python 3 (only if you choose Python) | Runs the tests for Python projects | [python.org](https://www.python.org) |
 | jq | Used by the spec and code guard | `brew install jq` |
 | [Betterleaks](https://github.com/betterleaks/betterleaks) | Stops secrets being committed | `brew install betterleaks` |
 | [Opengrep](https://github.com/opengrep/opengrep) | Scans code for security problems | `curl -fsSL https://raw.githubusercontent.com/opengrep/opengrep/main/install.sh \| bash` |
 
-This template was set up and tested on macOS. On Windows, check that the links in `.claude/skills/` work, and run the hooks from Git Bash.
+The commands here are for macOS. On Windows, check that the links in `.claude/skills/` work, and run the hooks from Git Bash.
 
 ## Setup
 
@@ -52,8 +53,9 @@ This template was set up and tested on macOS. On Windows, check that the links i
    git config core.hooksPath .githooks
    ```
 
-3. Add a `.gitignore` containing `node_modules/`, then commit it.
-4. Start Claude Code in the repo folder.
+3. Choose your language for the acceptance tests. In `openspec/config.yaml`, set `stack:` to `javascript` (the default) or `python`, then commit it.
+4. Add a `.gitignore`, then commit it. For JavaScript include `node_modules/`. For Python include `.venv/` and `__pycache__/`.
+5. Start Claude Code in the repo folder.
 
 ## How to use it
 
@@ -89,7 +91,9 @@ Claude works through one step at a time: failing acceptance test, then unit test
 The first feature also creates `acceptance-tests/` and the basic app. After that you can run the acceptance tests yourself:
 
 ```bash
-cd acceptance-tests && npm test
+cd acceptance-tests
+npm test                    # JavaScript
+python run_acceptance.py    # Python
 ```
 
 A report is written to `acceptance-tests/reports/`.
@@ -191,7 +195,7 @@ opengrep test --config security/rules.yaml security/rules.js
 ## Making it yours
 
 - **Unit test tool:** none is chosen yet. Claude will need one for your first feature, so say which you want.
-- **Python instead of JavaScript:** change `stack` in `config.yaml`. The acceptance test skill supports Python, but the security rules would need Python versions. The JavaScript setup is the only one that has been tried here.
+- **Python instead of JavaScript:** set `stack: python` in `config.yaml`. The acceptance test skill has a Python version that uses behave. The Opengrep security rules in `security/` are for JavaScript and TypeScript only, so Python code needs its own rules.
 - **Commit rules:** edit `.githooks/commit-msg` and `CLAUDE.md`.
 
 ## Credits
