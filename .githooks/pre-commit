@@ -1,13 +1,14 @@
 #!/bin/sh
-# Block commits that mix specs and code, or whose staged changes contain secrets.
+# Pre-commit checks: zones, tests came with the code, security scan, tests pass, no secrets.
 # Enable once per clone: git config core.hooksPath .githooks
+
+staged="$(git -c core.quotepath=off diff --cached --name-only --no-renames --diff-filter=ACMR)"
 
 # Zone check: a commit may touch openspec/ (specs) or the rest of the repo (code),
 # never both. tasks.md, README.md and CLAUDE.md are exempt. Same rule as
 # .claude/hooks/zone-guard.sh, but it also catches shell commands and manual edits.
 specs=""
 code=""
-staged="$(git -c core.quotepath=off diff --cached --name-only --no-renames)"
 while IFS= read -r path; do
   case "$path" in
     "" | tasks.md | */tasks.md | README.md | CLAUDE.md) ;;
@@ -22,6 +23,57 @@ if [ -n "$specs" ] && [ -n "$code" ]; then
   exit 1
 fi
 
+# Tests come with code: a commit that changes source files must also change a test file.
+# Skipped: openspec/, security/, .agents/, .claude/, .githooks/ and files that are not source code.
+src=""
+has_test=""
+while IFS= read -r path; do
+  case "$path" in
+    "" | openspec/* | security/* | .agents/* | .claude/* | .githooks/*) continue ;;
+  esac
+  case "$path" in
+    *test* | *spec* | acceptance-tests/* | tests/* | __tests__/*) has_test=1 ;;
+    *.js | *.mjs | *.cjs | *.jsx | *.ts | *.tsx | *.py) [ -z "$src" ] && src="$path" ;;
+  esac
+done <<EOF
+$staged
+EOF
+if [ -n "$src" ] && [ -z "$has_test" ]; then
+  echo "Test check: $src changed but no test file is part of this commit. Add or update a test." >&2
+  exit 1
+fi
+
+# Security scan (Opengrep) on the staged source files.
+scan=""
+while IFS= read -r path; do
+  case "$path" in
+    "" | security/* | .agents/*) ;;
+    *.js | *.mjs | *.cjs | *.jsx | *.ts | *.tsx | *.py) scan="$scan
+$path" ;;
+  esac
+done <<EOF
+$staged
+EOF
+if [ -n "$scan" ]; then
+  if ! command -v opengrep >/dev/null 2>&1; then
+    echo "opengrep is not installed, so the security scan cannot run. See the README for how to install it." >&2
+    exit 1
+  fi
+  echo "$scan" | sed '/^$/d' | tr '\n' '\0' | xargs -0 opengrep scan --error --quiet --config security/rules.yaml || {
+    echo "Security scan: fix the findings above before committing." >&2
+    exit 1
+  }
+fi
+
+# Tests: run the project's test script if it has one (package.json "test").
+if [ -f package.json ] && grep -q '"test"' package.json; then
+  npm test --silent || {
+    echo "Tests failed. Fix them before committing." >&2
+    exit 1
+  }
+fi
+
+# Secret scan.
 if ! command -v betterleaks >/dev/null 2>&1; then
   echo "betterleaks is not installed, so secrets cannot be checked. Install it: brew install betterleaks" >&2
   exit 1

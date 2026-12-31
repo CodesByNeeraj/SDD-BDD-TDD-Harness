@@ -120,9 +120,11 @@ This moves the finished specs into `openspec/specs/`, which describes what your 
 | --- | --- | --- |
 | Specs and code are not edited together | When Claude edits a file | Yes |
 | Specs and code are not committed together | Every commit | Yes |
+| Source code changes come with a test change | Every commit | Yes |
+| Opengrep security scan on staged JavaScript, TypeScript and Python | Every commit | Yes |
+| Tests pass (runs `npm test` if `package.json` has a test script) | Every commit | Yes |
 | No secrets in the commit | Every commit | Yes |
 | Commit message follows [Conventional Commits](https://www.conventionalcommits.org) | Every commit | Yes |
-| Security scan with Opengrep | When a scenario passes | No, Claude is asked to run it |
 | Tests first, one step at a time | While building | No, Claude is asked to do it |
 
 "Claude is asked to" means it is written in the instructions. Claude can still miss it, so keep an eye on the work.
@@ -185,18 +187,18 @@ Add your project's own details under `context`, such as what the app is and whic
 
 ### `security/`
 
-`rules.yaml` has five starting rules for JavaScript and TypeScript: predictable random numbers, secrets printed to the console, weak encryption, and user input reaching a shell command or a file path. They are not a full security review. Add rules for your own project's risks.
+`rules.yaml` has five starting rules, each written once for JavaScript and TypeScript and once for Python: predictable random numbers, secrets printed to the console, weak encryption, and user input reaching a shell command or a file path. They are not a full security review. Add rules for your own project's risks.
 
-`rules.js` holds good and bad examples that test those rules. It is never run. After changing a rule, run:
+`rules.js` and `rules.py` hold good and bad examples that test those rules. They are never run. After changing a rule, run:
 
 ```bash
-opengrep test --config security/rules.yaml security/rules.js
+opengrep test --config security/rules.yaml security/rules.js security/rules.py
 ```
 
 ## Making it yours
 
 - **Unit test tool:** none is chosen yet. Claude will need one for your first feature, so say which you want.
-- **Python instead of JavaScript:** set `stack: python` in `config.yaml`. The acceptance test skill has a Python version that uses behave. The Opengrep security rules in `security/` are for JavaScript and TypeScript only, so Python code needs its own rules.
+- **Python instead of JavaScript:** set `stack: python` in `config.yaml`. The acceptance test skill has a Python version that uses behave.
 - **Commit rules:** edit `.githooks/commit-msg` and `CLAUDE.md`.
 
 ## Credits

@@ -1,4 +1,4 @@
-# Project security rules. Test them with:  opengrep test --config security/rules.yaml security/rules.js
+# Project security rules. Test them with:  opengrep test --config security/rules.yaml security/rules.js security/rules.py
 # Scan the code with:  opengrep scan --error --config security/rules.yaml --exclude=security --exclude=.agents .
 rules:
   - id: insecure-randomness
@@ -69,3 +69,95 @@ rules:
           - focus-metavariable: $P
     pattern-sanitizers:
       - pattern: path.basename(...)
+
+  # Python versions of the same rules.
+  - id: insecure-randomness-py
+    languages: [python]
+    severity: ERROR
+    message: The random module is predictable. Use the secrets module (secrets.token_bytes, secrets.randbelow).
+    pattern-either:
+      - pattern: random.random()
+      - pattern: random.randint(...)
+      - pattern: random.randrange(...)
+      - pattern: random.choice(...)
+      - pattern: random.choices(...)
+      - pattern: random.getrandbits(...)
+
+  - id: secret-in-log-py
+    languages: [python]
+    severity: ERROR
+    message: A secret is being printed or logged.
+    patterns:
+      - pattern-either:
+          - pattern: print(..., $VALUE, ...)
+          - pattern: print(..., f"...{$VALUE}...", ...)
+          - patterns:
+              - pattern-either:
+                  - pattern: $LOGGER.$METHOD(..., $VALUE, ...)
+                  - pattern: $LOGGER.$METHOD(..., f"...{$VALUE}...", ...)
+              - metavariable-regex:
+                  metavariable: $METHOD
+                  regex: ^(debug|info|warning|warn|error|exception|critical|log)$
+      - metavariable-regex:
+          metavariable: $VALUE
+          regex: (?i)^[\w.]*(password|passphrase|secret|masterkey|privatekey)$
+
+  - id: weak-cipher-py
+    languages: [python]
+    severity: ERROR
+    message: Use authenticated encryption, such as AES.MODE_GCM or the cryptography library's AESGCM. Never DES, ARC4 or Blowfish.
+    pattern-either:
+      - pattern: DES.new(...)
+      - pattern: DES3.new(...)
+      - pattern: ARC4.new(...)
+      - pattern: Blowfish.new(...)
+      - patterns:
+          - pattern: AES.new($KEY, $MODE, ...)
+          - metavariable-regex:
+              metavariable: $MODE
+              regex: ^(?!.*(GCM|CCM|EAX|OCB|SIV)).*$
+
+  - id: input-to-shell-py
+    languages: [python]
+    severity: ERROR
+    message: User input reaches a shell command. Use subprocess.run with an argument list and no shell=True.
+    mode: taint
+    pattern-sources:
+      - pattern: input(...)
+      - pattern: sys.argv
+      - pattern: request.args
+      - pattern: request.form
+      - pattern: request.json
+      - pattern: request.values
+      - pattern: request.get_json(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: os.system($CMD)
+              - pattern: os.popen($CMD, ...)
+              - pattern: subprocess.$F($CMD, ..., shell=True, ...)
+          - focus-metavariable: $CMD
+
+  - id: input-to-file-path-py
+    languages: [python]
+    severity: ERROR
+    message: User input is used as a file path. Check it stays inside the intended folder.
+    mode: taint
+    pattern-sources:
+      - pattern: input(...)
+      - pattern: sys.argv
+      - pattern: request.args
+      - pattern: request.form
+      - pattern: request.json
+      - pattern: request.values
+      - pattern: request.get_json(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: open($P, ...)
+              - pattern: os.remove($P)
+              - pattern: os.unlink($P)
+              - pattern: shutil.rmtree($P, ...)
+          - focus-metavariable: $P
+    pattern-sanitizers:
+      - pattern: os.path.basename(...)
