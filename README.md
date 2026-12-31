@@ -187,7 +187,7 @@ Add your project's own details under `context`, such as what the app is and whic
 
 ### `security/`
 
-`rules.yaml` has five starting rules, each written once for JavaScript and TypeScript and once for Python: predictable random numbers, secrets printed to the console, weak encryption, and user input reaching a shell command or a file path. They are not a full security review. Add rules for your own project's risks.
+`rules.yaml` has five starting rules, each written once for JavaScript and TypeScript and once for Python: predictable random numbers, secrets printed to the console, weak encryption, and user input reaching a shell command or a file path. They are a starting point, not a full security review. Edit them, or add more rules to the same file for your own project's risks. Rules ending in `-py` are for Python, and the others are for JavaScript and TypeScript. For each rule you add, put a bad and a good example in `rules.js` or `rules.py`, then run the test command below.
 
 `rules.js` and `rules.py` hold good and bad examples that test those rules. They are never run. After changing a rule, run:
 
