@@ -119,6 +119,7 @@ This moves the finished specs into `openspec/specs/`, which describes what your 
 | Check | When it runs | Can it block? |
 | --- | --- | --- |
 | Specs and code are not edited together | When Claude edits a file | Yes |
+| Specs and code are not committed together | Every commit | Yes |
 | No secrets in the commit | Every commit | Yes |
 | Commit message follows [Conventional Commits](https://www.conventionalcommits.org) | Every commit | Yes |
 | Security scan with Opengrep | When a scenario passes | No, Claude is asked to run it |
@@ -126,7 +127,7 @@ This moves the finished specs into `openspec/specs/`, which describes what your 
 
 "Claude is asked to" means it is written in the instructions. Claude can still miss it, so keep an eye on the work.
 
-The guard only covers Claude's file edits. It does not cover shell commands or your own edits. There is no CI yet, so nothing is checked on GitHub after you push.
+The edit guard only covers Claude's file edits. Shell commands and your own edits skip it, so the commit check catches mixed commits instead. There is no CI yet, so nothing is checked on GitHub after you push.
 
 To run the security scan yourself:
 
